@@ -150,14 +150,14 @@ class PunkyCam:
     # ------------------------------------------------------------------
 
     def _open_selector(self, *_):
-        """Open region selector in a separate thread to avoid blocking Tk."""
-        def _run():
-            sel = RegionSelector(initial_region=self.cfg.get("region"))
-            result = sel.run()
-            self.root.after(0, lambda: self._on_selector_done(result))
+        """Open region selector on the main Tk thread (Toplevel + wait_window)."""
+        # Hide control window so the overlay isn't obscured
+        if self._control_win and self._control_win.winfo_exists():
+            self._control_win.withdraw()
 
-        t = threading.Thread(target=_run, daemon=True, name="SelectorThread")
-        t.start()
+        sel = RegionSelector(initial_region=self.cfg.get("region"))
+        result = sel.run(self.root)
+        self._on_selector_done(result)
 
     def _on_selector_done(self, region):
         if region:
